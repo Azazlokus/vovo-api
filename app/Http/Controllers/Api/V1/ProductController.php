@@ -17,12 +17,67 @@ use App\QuerySorts\ColumnSort;
 use App\Support\Api;
 use App\Support\ApiNanoPaginator;
 use Illuminate\Http\JsonResponse;
+use OpenApi\Attributes as OA;
 use Spatie\QueryBuilder\AllowedFilter;
 use Spatie\QueryBuilder\AllowedSort;
 use Spatie\QueryBuilder\QueryBuilder;
 
 class ProductController extends Controller
 {
+    #[OA\Get(
+        path: '/api/v1/products',
+        summary: 'Список товаров с фильтрацией и сортировкой',
+        tags: ['Товары'],
+        parameters: [
+            new OA\Parameter(name: 'q', in: 'query', description: 'Поиск по названию (LIKE)', schema: new OA\Schema(type: 'string', example: 'телефон')),
+            new OA\Parameter(name: 'price_from', in: 'query', description: 'Цена от', schema: new OA\Schema(type: 'number', example: 100)),
+            new OA\Parameter(name: 'price_to', in: 'query', description: 'Цена до', schema: new OA\Schema(type: 'number', example: 5000)),
+            new OA\Parameter(name: 'category_id', in: 'query', description: 'ID категории', schema: new OA\Schema(type: 'integer', example: 1)),
+            new OA\Parameter(name: 'in_stock', in: 'query', description: 'Только в наличии', schema: new OA\Schema(type: 'string', enum: ['true', 'false'], example: 'true')),
+            new OA\Parameter(name: 'rating_from', in: 'query', description: 'Рейтинг от (0–5)', schema: new OA\Schema(type: 'number', minimum: 0, maximum: 5, example: 4.0)),
+            new OA\Parameter(name: 'sort', in: 'query', description: 'Сортировка', schema: new OA\Schema(type: 'string', enum: ['price_asc', 'price_desc', 'rating_desc', 'newest'], example: 'price_asc')),
+            new OA\Parameter(name: 'page', in: 'query', description: 'Номер страницы', schema: new OA\Schema(type: 'integer', minimum: 1, example: 1)),
+            new OA\Parameter(name: 'per_page', in: 'query', description: 'Элементов на странице (макс. 500)', schema: new OA\Schema(type: 'integer', minimum: 1, maximum: 500, example: 15)),
+        ],
+        responses: [
+            new OA\Response(
+                response: 200,
+                description: 'Успешный ответ',
+                content: new OA\JsonContent(properties: [
+                    new OA\Property(property: 'message', type: 'string', example: 'Products retrieved successfully'),
+                    new OA\Property(
+                        property: 'data',
+                        type: 'object',
+                        properties: [
+                            new OA\Property(
+                                property: 'pagination',
+                                type: 'object',
+                                properties: [
+                                    new OA\Property(property: 'page', type: 'integer', example: 1),
+                                    new OA\Property(property: 'per_page', type: 'integer', example: 15),
+                                    new OA\Property(property: 'total', type: 'integer', example: 50),
+                                    new OA\Property(property: 'last_page', type: 'integer', example: 4),
+                                ]
+                            ),
+                            new OA\Property(
+                                property: 'items',
+                                type: 'array',
+                                items: new OA\Items(ref: '#/components/schemas/Product')
+                            ),
+                        ]
+                    ),
+                ])
+            ),
+            new OA\Response(
+                response: 422,
+                description: 'Ошибка валидации',
+                content: new OA\JsonContent(properties: [
+                    new OA\Property(property: 'message', type: 'string', example: 'Validation failed'),
+                    new OA\Property(property: 'errors', type: 'object'),
+                ])
+            ),
+        ]
+    )]
     public function index(ProductIndexRequest $request): JsonResponse
     {
         $query = QueryBuilder::for(Product::class)
