@@ -17,6 +17,7 @@ use App\QuerySorts\ColumnSort;
 use App\Support\Api;
 use App\Support\ApiNanoPaginator;
 use Illuminate\Http\JsonResponse;
+use Illuminate\Support\Facades\Cache;
 use OpenApi\Attributes as OA;
 use Spatie\QueryBuilder\AllowedFilter;
 use Spatie\QueryBuilder\AllowedSort;
@@ -80,31 +81,35 @@ class ProductController extends Controller
     )]
     public function index(ProductIndexRequest $request): JsonResponse
     {
-        $query = QueryBuilder::for(Product::class)
-            ->with('category')
-            ->allowedFilters(
-                AllowedFilter::custom('q', new NameFilter),
-                AllowedFilter::custom('price_from', new PriceFromFilter),
-                AllowedFilter::custom('price_to', new PriceToFilter),
-                AllowedFilter::exact('category_id'),
-                AllowedFilter::custom('in_stock', new InStockFilter),
-                AllowedFilter::custom('rating_from', new RatingFromFilter),
-            )
-            ->allowedSorts(
-                AllowedSort::custom('price_asc', new ColumnSort('price', 'asc'), 'price_asc'),
-                AllowedSort::custom('price_desc', new ColumnSort('price', 'desc'), 'price_desc'),
-                AllowedSort::custom('rating_desc', new ColumnSort('rating', 'desc'), 'rating_desc'),
-                AllowedSort::custom('newest', new ColumnSort('created_at', 'desc'), 'newest'),
-            )
-            ->defaultSort('-created_at');
+        $cacheKey = 'products.'.md5(serialize($request->query()));
 
-        $data = ApiNanoPaginator::paginate(
-            $query,
-            ProductResource::class,
-            $request->integer('page', 1),
-            $request->integer('per_page', 15),
-            $request
-        );
+        $data = Cache::tags(['products'])->remember($cacheKey, 300, function () use ($request) {
+            $query = QueryBuilder::for(Product::class)
+                ->with('category')
+                ->allowedFilters(
+                    AllowedFilter::custom('q', new NameFilter),
+                    AllowedFilter::custom('price_from', new PriceFromFilter),
+                    AllowedFilter::custom('price_to', new PriceToFilter),
+                    AllowedFilter::exact('category_id'),
+                    AllowedFilter::custom('in_stock', new InStockFilter),
+                    AllowedFilter::custom('rating_from', new RatingFromFilter),
+                )
+                ->allowedSorts(
+                    AllowedSort::custom('price_asc', new ColumnSort('price', 'asc'), 'price_asc'),
+                    AllowedSort::custom('price_desc', new ColumnSort('price', 'desc'), 'price_desc'),
+                    AllowedSort::custom('rating_desc', new ColumnSort('rating', 'desc'), 'rating_desc'),
+                    AllowedSort::custom('newest', new ColumnSort('created_at', 'desc'), 'newest'),
+                )
+                ->defaultSort('-created_at');
+
+            return ApiNanoPaginator::paginate(
+                $query,
+                ProductResource::class,
+                $request->integer('page', 1),
+                $request->integer('per_page', 15),
+                $request
+            );
+        });
 
         return Api::success('Products retrieved successfully', $data);
     }

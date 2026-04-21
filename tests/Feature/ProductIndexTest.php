@@ -282,4 +282,56 @@ class ProductIndexTest extends TestCase
         $response->assertStatus(422);
         $response->assertJsonPath('message', 'Validation failed');
     }
+
+    public function test_price_from_greater_than_price_to_returns_422(): void
+    {
+        $response = $this->getJson('/api/v1/products?price_from=1000&price_to=500');
+
+        $response->assertStatus(422);
+        $response->assertJsonPath('message', 'Validation failed');
+        $response->assertJsonStructure(['errors' => ['price_to']]);
+    }
+
+    public function test_rating_from_exceeds_maximum_returns_422(): void
+    {
+        $response = $this->getJson('/api/v1/products?rating_from=6');
+
+        $response->assertStatus(422);
+        $response->assertJsonPath('message', 'Validation failed');
+        $response->assertJsonStructure(['errors' => ['rating_from']]);
+    }
+
+    public function test_per_page_exceeds_maximum_returns_422(): void
+    {
+        $response = $this->getJson('/api/v1/products?per_page=501');
+
+        $response->assertStatus(422);
+        $response->assertJsonPath('message', 'Validation failed');
+        $response->assertJsonStructure(['errors' => ['per_page']]);
+    }
+
+    public function test_nonexistent_category_returns_empty_list(): void
+    {
+        $this->createProduct(['name' => 'Product A']);
+
+        $response = $this->getJson('/api/v1/products?filter[category_id]=99999');
+
+        $response->assertStatus(200);
+        $response->assertJsonPath('data.pagination.total', 0);
+        $response->assertJsonPath('data.items', []);
+    }
+
+    public function test_cache_invalidated_after_product_update(): void
+    {
+        $product = $this->createProduct(['name' => 'Original Name']);
+
+        $this->getJson('/api/v1/products');
+
+        $product->update(['name' => 'Updated Name']);
+
+        $response = $this->getJson('/api/v1/products');
+
+        $response->assertStatus(200);
+        $response->assertJsonPath('data.items.0.name', 'Updated Name');
+    }
 }
