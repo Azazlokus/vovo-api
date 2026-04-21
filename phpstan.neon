@@ -1,0 +1,16 @@
+includes:
+    - vendor/larastan/larastan/extension.neon
+
+parameters:
+    paths:
+        - app/
+
+    level: 6
+
+    ignoreErrors:
+        # Spatie QueryBuilder uses `@mixin EloquentBuilder<TModel>` which causes PHPStan to
+        # infer QueryBuilder::for() return type as EloquentBuilder instead of QueryBuilder.
+        # This is a known Larastan/Spatie limitation — allowedFilters() and allowedSorts()
+        # are defined on Spatie\QueryBuilder\QueryBuilder, not on EloquentBuilder.
+        - identifier: method.notFound
+          path: app/Http/Controllers/Api/V1/ProductController.php

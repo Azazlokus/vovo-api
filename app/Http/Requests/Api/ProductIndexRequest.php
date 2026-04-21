@@ -1,0 +1,41 @@
+<?php
+
+declare(strict_types=1);
+
+namespace App\Http\Requests\Api;
+
+use App\Support\Api;
+use Illuminate\Contracts\Validation\Validator;
+use Illuminate\Foundation\Http\FormRequest;
+use Illuminate\Http\Exceptions\HttpResponseException;
+
+class ProductIndexRequest extends FormRequest
+{
+    public function authorize(): bool
+    {
+        return true;
+    }
+
+    /** @return array<string, array<int, string>> */
+    public function rules(): array
+    {
+        return [
+            'q' => ['sometimes', 'string', 'max:255'],
+            'price_from' => ['sometimes', 'numeric', 'min:0'],
+            'price_to' => ['sometimes', 'numeric', 'min:0', 'gte:price_from'],
+            'category_id' => ['sometimes', 'integer', 'min:1'],
+            'in_stock' => ['sometimes', 'in:true,false,0,1'],
+            'rating_from' => ['sometimes', 'numeric', 'min:0', 'max:5'],
+            'sort' => ['sometimes', 'in:price_asc,price_desc,rating_desc,newest'],
+            'page' => ['sometimes', 'integer', 'min:1'],
+            'per_page' => ['sometimes', 'integer', 'min:1', 'max:500'],
+        ];
+    }
+
+    protected function failedValidation(Validator $validator): never
+    {
+        throw new HttpResponseException(
+            Api::unprocessableEntity('Validation failed', $validator->errors()->toArray())
+        );
+    }
+}
