@@ -12,15 +12,12 @@ class CategorySeeder extends Seeder
     public function run(): void
     {
         $categories = [
-            ['name' => 'Electronics'],
-            ['name' => 'Clothing'],
-            ['name' => 'Home & Garden'],
-            ['name' => 'Sports & Outdoors'],
-            ['name' => 'Books & Media'],
+            'Электроника', 'Одежда', 'Дом и сад',
+            'Спорт и отдых', 'Книги и медиа',
         ];
 
-        foreach ($categories as $category) {
-            Category::create($category);
+        foreach ($categories as $name) {
+            Category::factory()->create(['name' => $name]);
         }
     }
 }

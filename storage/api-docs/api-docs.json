@@ -12,6 +12,57 @@
         }
     ],
     "paths": {
+        "/api/health": {
+            "get": {
+                "tags": [
+                    "Система"
+                ],
+                "summary": "Проверка состояния сервиса",
+                "operationId": "86f59596b50693fd899d11bc931d8060",
+                "responses": {
+                    "200": {
+                        "description": "Все сервисы работают",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "properties": {
+                                        "message": {
+                                            "type": "string",
+                                            "example": "ok"
+                                        },
+                                        "data": {
+                                            "properties": {
+                                                "database": {
+                                                    "type": "string",
+                                                    "example": "ok",
+                                                    "enum": [
+                                                        "ok",
+                                                        "fail"
+                                                    ]
+                                                },
+                                                "cache": {
+                                                    "type": "string",
+                                                    "example": "ok",
+                                                    "enum": [
+                                                        "ok",
+                                                        "fail"
+                                                    ]
+                                                }
+                                            },
+                                            "type": "object"
+                                        }
+                                    },
+                                    "type": "object"
+                                }
+                            }
+                        }
+                    },
+                    "503": {
+                        "description": "Один или несколько сервисов недоступны"
+                    }
+                }
+            }
+        },
         "/api/v1/products": {
             "get": {
                 "tags": [
@@ -23,7 +74,7 @@
                     {
                         "name": "q",
                         "in": "query",
-                        "description": "Поиск по названию (LIKE)",
+                        "description": "Fulltext-поиск по названию",
                         "schema": {
                             "type": "string",
                             "example": "телефон"
@@ -239,6 +290,10 @@
         }
     },
     "tags": [
+        {
+            "name": "Система",
+            "description": "Система"
+        },
         {
             "name": "Товары",
             "description": "Товары"

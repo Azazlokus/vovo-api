@@ -14,33 +14,21 @@ class ProductIndexTest extends TestCase
 {
     use RefreshDatabase;
 
-    private Category $electronicsCategory;
+    private Category $electronics;
 
-    private Category $clothingCategory;
+    private Category $clothing;
 
     protected function setUp(): void
     {
         parent::setUp();
 
-        $this->electronicsCategory = Category::create(['name' => 'Electronics']);
-        $this->clothingCategory = Category::create(['name' => 'Clothing']);
-    }
-
-    private function createProduct(array $attributes = []): Product
-    {
-        return Product::create(array_merge([
-            'name' => 'Test Product',
-            'price' => 99.99,
-            'category_id' => $this->electronicsCategory->id,
-            'in_stock' => true,
-            'rating' => 4.0,
-        ], $attributes));
+        $this->electronics = Category::factory()->create(['name' => 'Electronics']);
+        $this->clothing = Category::factory()->create(['name' => 'Clothing']);
     }
 
     public function test_basic_listing_returns_200_with_pagination_structure(): void
     {
-        $this->createProduct(['name' => 'Product A']);
-        $this->createProduct(['name' => 'Product B']);
+        Product::factory(2)->create(['category_id' => $this->electronics->id]);
 
         $response = $this->getJson('/api/v1/products');
 
@@ -48,12 +36,7 @@ class ProductIndexTest extends TestCase
         $response->assertJsonStructure([
             'message',
             'data' => [
-                'pagination' => [
-                    'page',
-                    'per_page',
-                    'total',
-                    'last_page',
-                ],
+                'pagination' => ['page', 'per_page', 'total', 'last_page'],
                 'items',
             ],
         ]);
@@ -62,9 +45,9 @@ class ProductIndexTest extends TestCase
 
     public function test_filter_by_q_name_search(): void
     {
-        $this->createProduct(['name' => 'iPhone 15 Pro']);
-        $this->createProduct(['name' => 'Samsung Galaxy']);
-        $this->createProduct(['name' => 'Sony Headphones']);
+        Product::factory()->create(['name' => 'iPhone 15 Pro', 'category_id' => $this->electronics->id]);
+        Product::factory()->create(['name' => 'Samsung Galaxy', 'category_id' => $this->electronics->id]);
+        Product::factory()->create(['name' => 'Sony Headphones', 'category_id' => $this->electronics->id]);
 
         $response = $this->getJson('/api/v1/products?filter[q]=iPhone');
 
@@ -75,263 +58,255 @@ class ProductIndexTest extends TestCase
 
     public function test_filter_by_price_from(): void
     {
-        $this->createProduct(['name' => 'Cheap Product', 'price' => 10.00]);
-        $this->createProduct(['name' => 'Mid Product', 'price' => 50.00]);
-        $this->createProduct(['name' => 'Expensive Product', 'price' => 200.00]);
+        Product::factory()->create(['name' => 'Cheap', 'price' => 10, 'category_id' => $this->electronics->id]);
+        Product::factory()->create(['name' => 'Mid', 'price' => 50, 'category_id' => $this->electronics->id]);
+        Product::factory()->create(['name' => 'Expensive', 'price' => 200, 'category_id' => $this->electronics->id]);
 
-        $response = $this->getJson('/api/v1/products?filter[price_from]=50');
-
-        $response->assertStatus(200);
-        $response->assertJsonPath('data.pagination.total', 2);
+        $this->getJson('/api/v1/products?filter[price_from]=50')
+            ->assertStatus(200)
+            ->assertJsonPath('data.pagination.total', 2);
     }
 
     public function test_filter_by_price_to(): void
     {
-        $this->createProduct(['name' => 'Cheap Product', 'price' => 10.00]);
-        $this->createProduct(['name' => 'Mid Product', 'price' => 50.00]);
-        $this->createProduct(['name' => 'Expensive Product', 'price' => 200.00]);
+        Product::factory()->create(['name' => 'Cheap', 'price' => 10, 'category_id' => $this->electronics->id]);
+        Product::factory()->create(['name' => 'Mid', 'price' => 50, 'category_id' => $this->electronics->id]);
+        Product::factory()->create(['name' => 'Expensive', 'price' => 200, 'category_id' => $this->electronics->id]);
 
-        $response = $this->getJson('/api/v1/products?filter[price_to]=50');
-
-        $response->assertStatus(200);
-        $response->assertJsonPath('data.pagination.total', 2);
+        $this->getJson('/api/v1/products?filter[price_to]=50')
+            ->assertStatus(200)
+            ->assertJsonPath('data.pagination.total', 2);
     }
 
     public function test_filter_by_price_range(): void
     {
-        $this->createProduct(['name' => 'Cheap Product', 'price' => 10.00]);
-        $this->createProduct(['name' => 'Mid Product', 'price' => 50.00]);
-        $this->createProduct(['name' => 'Expensive Product', 'price' => 200.00]);
+        Product::factory()->create(['name' => 'Cheap', 'price' => 10, 'category_id' => $this->electronics->id]);
+        Product::factory()->create(['name' => 'Mid', 'price' => 50, 'category_id' => $this->electronics->id]);
+        Product::factory()->create(['name' => 'Expensive', 'price' => 200, 'category_id' => $this->electronics->id]);
 
-        $response = $this->getJson('/api/v1/products?filter[price_from]=20&filter[price_to]=100');
-
-        $response->assertStatus(200);
-        $response->assertJsonPath('data.pagination.total', 1);
-        $response->assertJsonPath('data.items.0.name', 'Mid Product');
+        $this->getJson('/api/v1/products?filter[price_from]=20&filter[price_to]=100')
+            ->assertStatus(200)
+            ->assertJsonPath('data.pagination.total', 1)
+            ->assertJsonPath('data.items.0.name', 'Mid');
     }
 
     public function test_filter_by_category_id(): void
     {
-        $this->createProduct(['name' => 'Electronics Product', 'category_id' => $this->electronicsCategory->id]);
-        $this->createProduct(['name' => 'Clothing Product', 'category_id' => $this->clothingCategory->id]);
-        $this->createProduct(['name' => 'Another Electronics', 'category_id' => $this->electronicsCategory->id]);
+        Product::factory(2)->create(['category_id' => $this->electronics->id]);
+        Product::factory()->create(['name' => 'Dress', 'category_id' => $this->clothing->id]);
 
-        $response = $this->getJson('/api/v1/products?filter[category_id]='.$this->clothingCategory->id);
-
-        $response->assertStatus(200);
-        $response->assertJsonPath('data.pagination.total', 1);
-        $response->assertJsonPath('data.items.0.name', 'Clothing Product');
+        $this->getJson('/api/v1/products?filter[category_id]='.$this->clothing->id)
+            ->assertStatus(200)
+            ->assertJsonPath('data.pagination.total', 1)
+            ->assertJsonPath('data.items.0.name', 'Dress');
     }
 
     public function test_filter_by_in_stock_true(): void
     {
-        $this->createProduct(['name' => 'In Stock Product', 'in_stock' => true]);
-        $this->createProduct(['name' => 'Out of Stock Product', 'in_stock' => false]);
-        $this->createProduct(['name' => 'Also In Stock', 'in_stock' => true]);
+        Product::factory(2)->inStock()->create(['category_id' => $this->electronics->id]);
+        Product::factory()->outOfStock()->create(['category_id' => $this->electronics->id]);
 
-        $response = $this->getJson('/api/v1/products?filter[in_stock]=true');
-
-        $response->assertStatus(200);
-        $response->assertJsonPath('data.pagination.total', 2);
+        $this->getJson('/api/v1/products?filter[in_stock]=true')
+            ->assertStatus(200)
+            ->assertJsonPath('data.pagination.total', 2);
     }
 
     public function test_filter_by_in_stock_false(): void
     {
-        $this->createProduct(['name' => 'In Stock Product', 'in_stock' => true]);
-        $this->createProduct(['name' => 'Out of Stock Product', 'in_stock' => false]);
+        Product::factory()->inStock()->create(['category_id' => $this->electronics->id]);
+        Product::factory()->outOfStock()->create(['name' => 'Out', 'category_id' => $this->electronics->id]);
 
-        $response = $this->getJson('/api/v1/products?filter[in_stock]=false');
-
-        $response->assertStatus(200);
-        $response->assertJsonPath('data.pagination.total', 1);
-        $response->assertJsonPath('data.items.0.name', 'Out of Stock Product');
+        $this->getJson('/api/v1/products?filter[in_stock]=false')
+            ->assertStatus(200)
+            ->assertJsonPath('data.pagination.total', 1)
+            ->assertJsonPath('data.items.0.name', 'Out');
     }
 
     public function test_filter_by_rating_from(): void
     {
-        $this->createProduct(['name' => 'Low Rating', 'rating' => 2.5]);
-        $this->createProduct(['name' => 'Mid Rating', 'rating' => 3.5]);
-        $this->createProduct(['name' => 'High Rating', 'rating' => 4.8]);
+        Product::factory()->withRating(2.5)->create(['category_id' => $this->electronics->id]);
+        Product::factory()->withRating(3.5)->create(['category_id' => $this->electronics->id]);
+        Product::factory()->withRating(4.8)->create(['name' => 'Top Rated', 'category_id' => $this->electronics->id]);
 
-        $response = $this->getJson('/api/v1/products?filter[rating_from]=4.0');
-
-        $response->assertStatus(200);
-        $response->assertJsonPath('data.pagination.total', 1);
-        $response->assertJsonPath('data.items.0.name', 'High Rating');
+        $this->getJson('/api/v1/products?filter[rating_from]=4.0')
+            ->assertStatus(200)
+            ->assertJsonPath('data.pagination.total', 1)
+            ->assertJsonPath('data.items.0.name', 'Top Rated');
     }
 
     public function test_sort_price_asc(): void
     {
-        $this->createProduct(['name' => 'Most Expensive', 'price' => 500.00]);
-        $this->createProduct(['name' => 'Cheapest', 'price' => 10.00]);
-        $this->createProduct(['name' => 'Middle Price', 'price' => 100.00]);
+        Product::factory()->create(['name' => 'Expensive', 'price' => 500, 'category_id' => $this->electronics->id]);
+        Product::factory()->create(['name' => 'Cheap', 'price' => 10, 'category_id' => $this->electronics->id]);
+        Product::factory()->create(['name' => 'Mid', 'price' => 100, 'category_id' => $this->electronics->id]);
 
-        $response = $this->getJson('/api/v1/products?sort=price_asc');
+        $items = $this->getJson('/api/v1/products?sort=price_asc')
+            ->assertStatus(200)
+            ->json('data.items');
 
-        $response->assertStatus(200);
-        $items = $response->json('data.items');
-        $this->assertEquals('Cheapest', $items[0]['name']);
-        $this->assertEquals('Middle Price', $items[1]['name']);
-        $this->assertEquals('Most Expensive', $items[2]['name']);
+        $this->assertEquals(['Cheap', 'Mid', 'Expensive'], array_column($items, 'name'));
     }
 
     public function test_sort_price_desc(): void
     {
-        $this->createProduct(['name' => 'Most Expensive', 'price' => 500.00]);
-        $this->createProduct(['name' => 'Cheapest', 'price' => 10.00]);
-        $this->createProduct(['name' => 'Middle Price', 'price' => 100.00]);
+        Product::factory()->create(['name' => 'Expensive', 'price' => 500, 'category_id' => $this->electronics->id]);
+        Product::factory()->create(['name' => 'Cheap', 'price' => 10, 'category_id' => $this->electronics->id]);
+        Product::factory()->create(['name' => 'Mid', 'price' => 100, 'category_id' => $this->electronics->id]);
 
-        $response = $this->getJson('/api/v1/products?sort=price_desc');
+        $items = $this->getJson('/api/v1/products?sort=price_desc')
+            ->assertStatus(200)
+            ->json('data.items');
 
-        $response->assertStatus(200);
-        $items = $response->json('data.items');
-        $this->assertEquals('Most Expensive', $items[0]['name']);
-        $this->assertEquals('Middle Price', $items[1]['name']);
-        $this->assertEquals('Cheapest', $items[2]['name']);
+        $this->assertEquals(['Expensive', 'Mid', 'Cheap'], array_column($items, 'name'));
     }
 
     public function test_sort_rating_desc(): void
     {
-        $this->createProduct(['name' => 'Low Rating', 'rating' => 2.0]);
-        $this->createProduct(['name' => 'High Rating', 'rating' => 4.9]);
-        $this->createProduct(['name' => 'Mid Rating', 'rating' => 3.5]);
+        Product::factory()->withRating(2.0)->create(['name' => 'Low', 'category_id' => $this->electronics->id]);
+        Product::factory()->withRating(4.9)->create(['name' => 'High', 'category_id' => $this->electronics->id]);
+        Product::factory()->withRating(3.5)->create(['name' => 'Mid', 'category_id' => $this->electronics->id]);
 
-        $response = $this->getJson('/api/v1/products?sort=rating_desc');
+        $items = $this->getJson('/api/v1/products?sort=rating_desc')
+            ->assertStatus(200)
+            ->json('data.items');
 
-        $response->assertStatus(200);
-        $items = $response->json('data.items');
-        $this->assertEquals('High Rating', $items[0]['name']);
-        $this->assertEquals('Mid Rating', $items[1]['name']);
-        $this->assertEquals('Low Rating', $items[2]['name']);
+        $this->assertEquals(['High', 'Mid', 'Low'], array_column($items, 'name'));
     }
 
     public function test_sort_newest(): void
     {
-        $oldest = $this->createProduct(['name' => 'Oldest Product']);
-        DB::table('products')
-            ->where('id', $oldest->id)
-            ->update(['created_at' => now()->subDays(10)]);
+        $oldest = Product::factory()->create(['name' => 'Oldest', 'category_id' => $this->electronics->id]);
+        DB::table('products')->where('id', $oldest->id)->update(['created_at' => now()->subDays(10)]);
 
-        $newest = $this->createProduct(['name' => 'Newest Product']);
-        DB::table('products')
-            ->where('id', $newest->id)
-            ->update(['created_at' => now()]);
+        $newest = Product::factory()->create(['name' => 'Newest', 'category_id' => $this->electronics->id]);
+        DB::table('products')->where('id', $newest->id)->update(['created_at' => now()]);
 
-        $middle = $this->createProduct(['name' => 'Middle Product']);
-        DB::table('products')
-            ->where('id', $middle->id)
-            ->update(['created_at' => now()->subDays(5)]);
+        $middle = Product::factory()->create(['name' => 'Middle', 'category_id' => $this->electronics->id]);
+        DB::table('products')->where('id', $middle->id)->update(['created_at' => now()->subDays(5)]);
 
-        $response = $this->getJson('/api/v1/products?sort=newest');
+        $items = $this->getJson('/api/v1/products?sort=newest')
+            ->assertStatus(200)
+            ->json('data.items');
 
-        $response->assertStatus(200);
-        $items = $response->json('data.items');
-        $this->assertEquals('Newest Product', $items[0]['name']);
-        $this->assertEquals('Middle Product', $items[1]['name']);
-        $this->assertEquals('Oldest Product', $items[2]['name']);
+        $this->assertEquals(['Newest', 'Middle', 'Oldest'], array_column($items, 'name'));
     }
 
     public function test_pagination_page_param(): void
     {
-        for ($i = 1; $i <= 20; $i++) {
-            $this->createProduct(['name' => "Product $i", 'price' => $i * 10]);
-        }
+        Product::factory(20)->sequence(fn ($s) => [
+            'name' => 'Product '.($s->index + 1),
+            'price' => ($s->index + 1) * 10,
+        ])->create(['category_id' => $this->electronics->id]);
 
         $response = $this->getJson('/api/v1/products?page=2&per_page=5&sort=price_asc');
 
-        $response->assertStatus(200);
-        $response->assertJsonPath('data.pagination.page', 2);
-        $response->assertJsonPath('data.pagination.per_page', 5);
-        $response->assertJsonPath('data.pagination.total', 20);
-        $items = $response->json('data.items');
-        $this->assertCount(5, $items);
-        // page 2 with per_page=5 and sort price_asc => products 6-10 (prices 60-100)
-        $this->assertEquals('Product 6', $items[0]['name']);
+        $response->assertStatus(200)
+            ->assertJsonPath('data.pagination.page', 2)
+            ->assertJsonPath('data.pagination.per_page', 5)
+            ->assertJsonPath('data.pagination.total', 20);
+
+        $this->assertCount(5, $response->json('data.items'));
+        $this->assertEquals('Product 6', $response->json('data.items.0.name'));
     }
 
     public function test_pagination_per_page_param(): void
     {
-        for ($i = 1; $i <= 10; $i++) {
-            $this->createProduct(['name' => "Product $i"]);
-        }
+        Product::factory(10)->create(['category_id' => $this->electronics->id]);
 
-        $response = $this->getJson('/api/v1/products?per_page=3');
-
-        $response->assertStatus(200);
-        $response->assertJsonPath('data.pagination.per_page', 3);
-        $response->assertJsonPath('data.pagination.total', 10);
-        $response->assertJsonPath('data.pagination.last_page', 4);
-        $items = $response->json('data.items');
-        $this->assertCount(3, $items);
+        $this->getJson('/api/v1/products?per_page=3')
+            ->assertStatus(200)
+            ->assertJsonPath('data.pagination.per_page', 3)
+            ->assertJsonPath('data.pagination.total', 10)
+            ->assertJsonPath('data.pagination.last_page', 4);
     }
 
     public function test_response_includes_category_name(): void
     {
-        $this->createProduct(['name' => 'Electronics Item', 'category_id' => $this->electronicsCategory->id]);
+        Product::factory()->create(['category_id' => $this->electronics->id]);
 
-        $response = $this->getJson('/api/v1/products');
-
-        $response->assertStatus(200);
-        $response->assertJsonPath('data.items.0.category_name', 'Electronics');
+        $this->getJson('/api/v1/products')
+            ->assertStatus(200)
+            ->assertJsonPath('data.items.0.category_name', 'Electronics');
     }
+
+    // ─── Негативные сценарии ──────────────────────────────────────────────────
 
     public function test_invalid_sort_returns_422(): void
     {
-        $response = $this->getJson('/api/v1/products?sort=invalid_sort_value');
-
-        $response->assertStatus(422);
-        $response->assertJsonPath('message', 'Validation failed');
+        $this->getJson('/api/v1/products?sort=invalid')
+            ->assertStatus(422)
+            ->assertJsonPath('message', 'Validation failed');
     }
 
     public function test_price_from_greater_than_price_to_returns_422(): void
     {
-        $response = $this->getJson('/api/v1/products?price_from=1000&price_to=500');
-
-        $response->assertStatus(422);
-        $response->assertJsonPath('message', 'Validation failed');
-        $response->assertJsonStructure(['errors' => ['price_to']]);
+        $this->getJson('/api/v1/products?price_from=1000&price_to=500')
+            ->assertStatus(422)
+            ->assertJsonPath('message', 'Validation failed')
+            ->assertJsonStructure(['errors' => ['price_to']]);
     }
 
     public function test_rating_from_exceeds_maximum_returns_422(): void
     {
-        $response = $this->getJson('/api/v1/products?rating_from=6');
-
-        $response->assertStatus(422);
-        $response->assertJsonPath('message', 'Validation failed');
-        $response->assertJsonStructure(['errors' => ['rating_from']]);
+        $this->getJson('/api/v1/products?rating_from=6')
+            ->assertStatus(422)
+            ->assertJsonPath('message', 'Validation failed')
+            ->assertJsonStructure(['errors' => ['rating_from']]);
     }
 
     public function test_per_page_exceeds_maximum_returns_422(): void
     {
-        $response = $this->getJson('/api/v1/products?per_page=501');
-
-        $response->assertStatus(422);
-        $response->assertJsonPath('message', 'Validation failed');
-        $response->assertJsonStructure(['errors' => ['per_page']]);
+        $this->getJson('/api/v1/products?per_page=501')
+            ->assertStatus(422)
+            ->assertJsonPath('message', 'Validation failed')
+            ->assertJsonStructure(['errors' => ['per_page']]);
     }
 
     public function test_nonexistent_category_returns_empty_list(): void
     {
-        $this->createProduct(['name' => 'Product A']);
+        Product::factory()->create(['category_id' => $this->electronics->id]);
 
-        $response = $this->getJson('/api/v1/products?filter[category_id]=99999');
-
-        $response->assertStatus(200);
-        $response->assertJsonPath('data.pagination.total', 0);
-        $response->assertJsonPath('data.items', []);
+        $this->getJson('/api/v1/products?filter[category_id]=99999')
+            ->assertStatus(200)
+            ->assertJsonPath('data.pagination.total', 0)
+            ->assertJsonPath('data.items', []);
     }
 
     public function test_cache_invalidated_after_product_update(): void
     {
-        $product = $this->createProduct(['name' => 'Original Name']);
+        $product = Product::factory()->create([
+            'name' => 'Original Name',
+            'category_id' => $this->electronics->id,
+        ]);
 
         $this->getJson('/api/v1/products');
 
         $product->update(['name' => 'Updated Name']);
 
-        $response = $this->getJson('/api/v1/products');
+        $this->getJson('/api/v1/products')
+            ->assertStatus(200)
+            ->assertJsonPath('data.items.0.name', 'Updated Name');
+    }
 
-        $response->assertStatus(200);
-        $response->assertJsonPath('data.items.0.name', 'Updated Name');
+    // ─── X-Cache заголовок ─────────────────────────────────────────────────────
+
+    public function test_first_request_returns_x_cache_miss(): void
+    {
+        Product::factory()->create(['category_id' => $this->electronics->id]);
+
+        $this->getJson('/api/v1/products')
+            ->assertStatus(200)
+            ->assertHeader('X-Cache', 'MISS');
+    }
+
+    public function test_second_request_returns_x_cache_hit(): void
+    {
+        Product::factory()->create(['category_id' => $this->electronics->id]);
+
+        $this->getJson('/api/v1/products');
+
+        $this->getJson('/api/v1/products')
+            ->assertStatus(200)
+            ->assertHeader('X-Cache', 'HIT');
     }
 }

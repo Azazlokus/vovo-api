@@ -30,7 +30,7 @@ class ProductController extends Controller
         summary: 'Список товаров с фильтрацией и сортировкой',
         tags: ['Товары'],
         parameters: [
-            new OA\Parameter(name: 'q', in: 'query', description: 'Поиск по названию (LIKE)', schema: new OA\Schema(type: 'string', example: 'телефон')),
+            new OA\Parameter(name: 'q', in: 'query', description: 'Fulltext-поиск по названию', schema: new OA\Schema(type: 'string', example: 'телефон')),
             new OA\Parameter(name: 'price_from', in: 'query', description: 'Цена от', schema: new OA\Schema(type: 'number', example: 100)),
             new OA\Parameter(name: 'price_to', in: 'query', description: 'Цена до', schema: new OA\Schema(type: 'number', example: 5000)),
             new OA\Parameter(name: 'category_id', in: 'query', description: 'ID категории', schema: new OA\Schema(type: 'integer', example: 1)),
@@ -82,6 +82,7 @@ class ProductController extends Controller
     public function index(ProductIndexRequest $request): JsonResponse
     {
         $cacheKey = 'products.'.md5(serialize($request->query()));
+        $cacheHit = Cache::tags(['products'])->has($cacheKey);
 
         $data = Cache::tags(['products'])->remember($cacheKey, 300, function () use ($request) {
             $query = QueryBuilder::for(Product::class)
@@ -111,6 +112,7 @@ class ProductController extends Controller
             );
         });
 
-        return Api::success('Products retrieved successfully', $data);
+        return Api::success('Products retrieved successfully', $data)
+            ->header('X-Cache', $cacheHit ? 'HIT' : 'MISS');
     }
 }
