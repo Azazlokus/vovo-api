@@ -81,7 +81,9 @@ class ProductController extends Controller
     )]
     public function index(ProductIndexRequest $request): JsonResponse
     {
-        $cacheKey = 'products.'.md5(serialize($request->query()));
+        $params = $request->query();
+        ksort($params);
+        $cacheKey = 'products.'.md5(serialize($params));
         $cacheHit = Cache::tags(['products'])->has($cacheKey);
 
         $data = Cache::tags(['products'])->remember($cacheKey, 300, function () use ($request) {
