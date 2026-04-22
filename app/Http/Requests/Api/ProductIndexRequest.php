@@ -8,6 +8,7 @@ use App\Support\Api;
 use Illuminate\Contracts\Validation\Validator;
 use Illuminate\Foundation\Http\FormRequest;
 use Illuminate\Http\Exceptions\HttpResponseException;
+use Illuminate\Validation\ConditionalRules;
 use Illuminate\Validation\Rule;
 
 class ProductIndexRequest extends FormRequest
@@ -17,7 +18,7 @@ class ProductIndexRequest extends FormRequest
         return true;
     }
 
-    /** @return array<string, array<int, \Illuminate\Validation\ConditionalRules|string>> */
+    /** @return array<string, array<int, ConditionalRules|string>> */
     public function rules(): array
     {
         return [
