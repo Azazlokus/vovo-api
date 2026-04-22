@@ -14,7 +14,7 @@ return new class extends Migration
      */
     public function up(): void
     {
-        Schema::create('products', function (Blueprint $table) {
+        Schema::create('products', static function (Blueprint $table) {
             $table->id();
             $table->string('name');
             $table->decimal('price', 10, 2);
@@ -23,8 +23,7 @@ return new class extends Migration
             $table->float('rating')->default(0);
             $table->timestamps();
 
-            // Fulltext index only supported on MySQL/PostgreSQL
-            if (DB::getDriverName() !== 'sqlite') {
+            if (in_array(DB::getDriverName(), ['mysql', 'mariadb', 'pgsql'], true)) {
                 $table->fullText('name');
             }
         });

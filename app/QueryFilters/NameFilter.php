@@ -14,10 +14,10 @@ class NameFilter implements Filter
 {
     public function __invoke(Builder $query, mixed $value, string $property): void
     {
-        if (DB::getDriverName() === 'sqlite') {
-            $query->where('name', 'LIKE', '%'.$value.'%');
-        } else {
+        if (in_array(DB::getDriverName(), ['mysql', 'mariadb', 'pgsql'], true)) {
             $query->whereFullText('name', (string) $value);
+        } else {
+            $query->where('name', 'LIKE', '%'.$value.'%');
         }
     }
 }

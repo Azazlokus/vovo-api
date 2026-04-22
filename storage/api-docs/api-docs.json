@@ -72,7 +72,7 @@
                 "operationId": "1ce27f90dd8c39cea9520bf45d58c7c2",
                 "parameters": [
                     {
-                        "name": "q",
+                        "name": "filter[q]",
                         "in": "query",
                         "description": "Fulltext-поиск по названию",
                         "schema": {
@@ -81,7 +81,7 @@
                         }
                     },
                     {
-                        "name": "price_from",
+                        "name": "filter[price_from]",
                         "in": "query",
                         "description": "Цена от",
                         "schema": {
@@ -90,7 +90,7 @@
                         }
                     },
                     {
-                        "name": "price_to",
+                        "name": "filter[price_to]",
                         "in": "query",
                         "description": "Цена до",
                         "schema": {
@@ -99,7 +99,7 @@
                         }
                     },
                     {
-                        "name": "category_id",
+                        "name": "filter[category_id]",
                         "in": "query",
                         "description": "ID категории",
                         "schema": {
@@ -108,7 +108,7 @@
                         }
                     },
                     {
-                        "name": "in_stock",
+                        "name": "filter[in_stock]",
                         "in": "query",
                         "description": "Только в наличии",
                         "schema": {
@@ -121,7 +121,7 @@
                         }
                     },
                     {
-                        "name": "rating_from",
+                        "name": "filter[rating_from]",
                         "in": "query",
                         "description": "Рейтинг от (0–5)",
                         "schema": {
