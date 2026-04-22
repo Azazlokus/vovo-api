@@ -240,18 +240,18 @@ class ProductIndexTest extends TestCase
 
     public function test_price_from_greater_than_price_to_returns_422(): void
     {
-        $this->getJson('/api/v1/products?price_from=1000&price_to=500')
+        $this->getJson('/api/v1/products?filter[price_from]=1000&filter[price_to]=500')
             ->assertStatus(422)
             ->assertJsonPath('message', 'Validation failed')
-            ->assertJsonStructure(['errors' => ['price_to']]);
+            ->assertJsonStructure(['errors' => ['filter.price_to']]);
     }
 
     public function test_rating_from_exceeds_maximum_returns_422(): void
     {
-        $this->getJson('/api/v1/products?rating_from=6')
+        $this->getJson('/api/v1/products?filter[rating_from]=6')
             ->assertStatus(422)
             ->assertJsonPath('message', 'Validation failed')
-            ->assertJsonStructure(['errors' => ['rating_from']]);
+            ->assertJsonStructure(['errors' => ['filter.rating_from']]);
     }
 
     public function test_per_page_exceeds_maximum_returns_422(): void
