@@ -17,7 +17,7 @@ class ProductIndexRequest extends FormRequest
         return true;
     }
 
-    /** @return array<string, array<int, string>> */
+    /** @return array<string, array<int, \Illuminate\Validation\ConditionalRules|string>> */
     public function rules(): array
     {
         return [
